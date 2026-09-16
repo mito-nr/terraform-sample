@@ -9,54 +9,29 @@ workflowInputs:
     type: String
     validations: []
     required: false
-  applicationId:
-    type: List
+  entityGuid:
+    type: String
     validations: []
     required: false
 steps:
-  - name: log_inputs
-    type: action
-    action: newrelic.ingest.sendLogs
-    version: "1"
-    inputs:
-      logs:
-        - message: "[Workflow Automation] Alert triggered - inputs received"
-          attributes:
-            logtype: workflow-automation-debug
-            workflow_name: sre-agent-report-to-slack
-            input_account_id: "${{ .workflowInputs.account_id }}"
-            input_issue_id: "${{ .workflowInputs.IssueId }}"
-            input_application_id: "${{ .workflowInputs.applicationId }}"
   - name: newrelic_agent_run
     type: action
     action: newrelic.agent.run
     version: 1
     inputs:
       prompt: |-
-        アラートをキャッチしました。原因を調査して分析したレポートを日本語で作成してください
+        アラートをキャッチしました。原因を調査して分析したレポートを作成してください
         account_id : ${{.workflowInputs.account_id}}
         IssueId : ${{.workflowInputs.IssueId}}
-        applicationId : ${{ .workflowInputs.applicationId}}
+        entityGuid : ${{.workflowInputs.entityGuid}}
       agentId: sre_agent
-  - name: log_agent_response
-    type: action
-    action: newrelic.ingest.sendLogs
-    version: "1"
-    inputs:
-      logs:
-        - message: "[Workflow Automation] SRE Agent response received"
-          attributes:
-            logtype: workflow-automation-debug
-            workflow_name: sre-agent-report-to-slack
-            agent_response: "${{ .steps.newrelic_agent_run.outputs.response.finalAnswer }}"
-  - name: slack_chat_postMessage
+  - name: slack_chat_postMessage_4
     type: action
     action: slack.chat.postMessage
     version: 1
     inputs:
       token: ${{ :secrets:slack:sre_slack_token }}
-      channel: general
+      channel: perfect-cat-streaming
       text: >-
-        ${{ .steps.newrelic_agent_run.outputs.response.finalAnswer | fromjson
-        | [.card.body[] | select(.type == "Text") | .value] | join("\n\n") }}
+        ${{ .steps.newrelic_agent_run.outputs.response.finalAnswer | fromjson | [.card.body[] | .value | select(type == "string") | gsub("\\[(?<text>[^\\]]+)\\]\\((?<url>[^\\)]+)\\)"; "<\(.url)|\(.text)>") | gsub("#\\*[■ ]*[ *]*(?<title>[^*:\n]+)[ *]*"; "\n*■ \(.title)*") | gsub("## (?<title>[^\n]+)"; "*■ \(.title)*") | gsub("### (?<title>[^\n]+)"; "*• \(.title)*") | gsub("^[ \t]*- "; "• ") | gsub("\n[ \t]*- "; "\n• ") | gsub("\\*\\*(?<bold>[^*]+)\\*\\*"; "*\(.bold)*")] | join("\n\n") }}
     next: end

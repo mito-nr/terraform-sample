@@ -1,0 +1,3 @@
+newrelic_account_id = "YOUR_ACCOUNT_ID"
+newrelic_api_key    = "NRAK-XXXXXXXXXXXXXXXXXXXXXXXXX"
+newrelic_region     = "US"

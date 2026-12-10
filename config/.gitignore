@@ -1,0 +1,12 @@
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+!terraform.tfvars.example
+.terraform.lock.hcl
+# 生成物（Webhook の URL 等の機微情報を含む可能性があるためコミットしない）
+imports-*.tf
+generated*.tf
+generated*.tf.orig
+imports*.tf.old
+generated*.tf.old
